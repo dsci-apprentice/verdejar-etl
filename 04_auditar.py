@@ -23,7 +23,6 @@ COLUNAS_QUALIDADE = [
     "divergencias_soma",
 ]
 
-
 def carregar_modulo_transformar():
     if not TRANSFORMAR_PATH.is_file():
         raise FileNotFoundError(f"script de transformação não encontrado: {TRANSFORMAR_PATH}")
@@ -33,7 +32,6 @@ def carregar_modulo_transformar():
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     return modulo
-
 
 def abrir_conexao_somente_leitura(caminho_db: Path) -> sqlite3.Connection:
     if not caminho_db.is_file():
@@ -47,7 +45,6 @@ def abrir_conexao_somente_leitura(caminho_db: Path) -> sqlite3.Connection:
     except sqlite3.Error as exc:
         raise RuntimeError(f"falha ao abrir banco em modo leitura: {exc}") from exc
 
-
 def consultar_contagens(conn: sqlite3.Connection) -> dict[str, int]:
     tabelas = ("clientes", "produtos", "pedidos", "itens_pedido")
     contagens: dict[str, int] = {}
@@ -56,7 +53,6 @@ def consultar_contagens(conn: sqlite3.Connection) -> dict[str, int]:
         linha = conn.execute(f"SELECT COUNT(*) AS total FROM {tabela}").fetchone()
         contagens[tabela] = int(linha["total"])
     return contagens
-
 
 def consultar_integridade(conn: sqlite3.Connection) -> dict[str, int]:
     violacoes_fk = conn.execute("PRAGMA foreign_key_check").fetchall()
@@ -83,7 +79,6 @@ def consultar_integridade(conn: sqlite3.Connection) -> dict[str, int]:
         "datas_pedidos_invalidas": int(datas_pedidos_invalidas),
         "emails_nulos": int(emails_nulos),
     }
-
 
 def consultar_consistencia_financeira(conn: sqlite3.Connection) -> dict:
     resumo_div = conn.execute(
@@ -125,7 +120,6 @@ def consultar_consistencia_financeira(conn: sqlite3.Connection) -> dict:
         "divergencias_soma": int(divergencias_soma),
         "exemplos": [dict(r) for r in exemplos],
     }
-
 
 def consultar_reconciliacao_origem(conn: sqlite3.Connection) -> dict:
     mod = carregar_modulo_transformar()
@@ -172,7 +166,6 @@ def consultar_reconciliacao_origem(conn: sqlite3.Connection) -> dict:
         "diferenca_valor_itens": diferenca_valor_itens,
         "dentro_tolerancia": diferenca_valor_itens <= 0.01,
     }
-
 
 def montar_relatorio_markdown(
     contagens: dict[str, int],
@@ -235,16 +228,25 @@ def montar_relatorio_markdown(
     linhas.append("")
     return "\n".join(linhas)
 
-
 def anexar_relatorio_qualidade_csv(
     caminho_csv: Path,
     integridade: dict[str, int],
     financeiro: dict,
     reconciliacao: dict,
 ) -> None:
-    escrever_cabecalho = (not caminho_csv.exists()) or caminho_csv.stat().st_size == 0
-    executado_em = datetime.now().astimezone().isoformat()
+    # valida cabeçalho existente para evitar mistura de schemas em execuções incrementais
+    arquivo_existe = caminho_csv.exists() and caminho_csv.stat().st_size > 0
+    if arquivo_existe:
+        with caminho_csv.open("r", encoding="utf-8", newline="") as arq_leitura:
+            leitor = csv.reader(arq_leitura)
+            cabecalho_atual = next(leitor, None)
+        if cabecalho_atual != COLUNAS_QUALIDADE:
+            raise ValueError(
+                f"cabeçalho incompatível em {caminho_csv}: esperado {COLUNAS_QUALIDADE}, "
+                f"encontrado {cabecalho_atual}"
+            )
 
+    executado_em = datetime.now().astimezone().isoformat()
     linha = {
         "executado_em": executado_em,
         "pedidos_duplicados_descartados": int(reconciliacao["pedidos_duplicados_descartados"]),
@@ -259,10 +261,9 @@ def anexar_relatorio_qualidade_csv(
 
     with caminho_csv.open("a", encoding="utf-8", newline="") as arq:
         escritor = csv.DictWriter(arq, fieldnames=COLUNAS_QUALIDADE)
-        if escrever_cabecalho:
+        if not arquivo_existe:
             escritor.writeheader()
         escritor.writerow(linha)
-
 
 def main() -> None:
     try:
@@ -290,7 +291,6 @@ def main() -> None:
         f"Auditoria concluída. Relatório gerado em: {RELATORIO_PATH} | "
         f"Qualidade CSV atualizado em: {QUALIDADE_CSV_PATH}"
     )
-
 
 if __name__ == "__main__":
     main()

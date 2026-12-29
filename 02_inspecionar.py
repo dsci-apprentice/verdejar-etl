@@ -7,7 +7,6 @@ import re
 BASE_DIR = Path(__file__).resolve().parent
 BRUTOS_DIR = BASE_DIR / "brutos"
 
-
 def carregar_json_lista(caminho: Path, rotulo: str) -> list[dict]:
     if not caminho.is_file():
         raise FileNotFoundError(f"arquivo bruto ausente para {rotulo}: {caminho}")
@@ -19,7 +18,6 @@ def carregar_json_lista(caminho: Path, rotulo: str) -> list[dict]:
         raise ValueError(f"estrutura inesperada em {rotulo}: esperada lista de dicionários")
     return dados
 
-
 def carregar_produtos_csv(caminho: Path) -> list[dict[str, str]]:
     if not caminho.is_file():
         raise FileNotFoundError(f"arquivo CSV de produtos ausente: {caminho}")
@@ -29,14 +27,12 @@ def carregar_produtos_csv(caminho: Path) -> list[dict[str, str]]:
     except (OSError, csv.Error) as exc:
         raise RuntimeError(f"falha ao ler CSV de produtos em {caminho}: {exc}") from exc
 
-
 def valor_vazio(valor) -> bool:
     if valor is None:
         return True
     if isinstance(valor, str) and not valor.strip():
         return True
     return False
-
 
 def assinatura_padrao(valor) -> str:
     if valor is None:
@@ -50,11 +46,10 @@ def assinatura_padrao(valor) -> str:
     comprimida = re.sub(r"[0-9]+", "9", comprimida)
     return comprimida
 
-
 def parse_numero(valor) -> tuple[float | None, bool]:
     if valor is None:
         return None, False
-    # bool é subclasse de int em Python e não deve passar como número válido
+    # bool é subclasse de int em python e não deve passar como número válido
     if isinstance(valor, bool):
         return None, True
     if isinstance(valor, (int, float)):
@@ -74,7 +69,6 @@ def parse_numero(valor) -> tuple[float | None, bool]:
     except ValueError:
         return None, True
 
-
 def classificar_data(valor) -> str:
     if valor_vazio(valor):
         return "VAZIA/NULA"
@@ -84,7 +78,6 @@ def classificar_data(valor) -> str:
     if re.fullmatch(r"\d{2}/\d{2}/\d{4}", texto):
         return "DD/MM/YYYY"
     return f"OUTRO ({assinatura_padrao(texto)})"
-
 
 def auditar_esquema_e_vazios(registros: list[dict], nome: str) -> None:
     if not registros:
@@ -107,7 +100,6 @@ def auditar_esquema_e_vazios(registros: list[dict], nome: str) -> None:
         print(f"    Chaves parciais (presentes/total): {incompletas}")
     if vazios_por_campo:
         print(f"    Campos com valores nulos/vazios: {dict(vazios_por_campo)}")
-
 
 def auditar_chaves_e_integridade(
     clientes: list[dict], pedidos: list[dict], produtos: list[dict[str, str]]
@@ -137,7 +129,7 @@ def auditar_chaves_e_integridade(
         if not isinstance(itens, list):
             itens_sem_lista += 1
             continue
-        # linha é posicional (1..N) por não haver campo explícito de linha no JSON bruto
+        # linha é posicional (1..n) por não haver campo explícito de linha no json bruto
         for idx, item in enumerate(itens, start=1):
             if not isinstance(item, dict):
                 continue
@@ -158,7 +150,6 @@ def auditar_chaves_e_integridade(
         f"({dict(list(produtos_orfaos.items())[:5])}), "
         f"pedidos_sem_lista_itens={itens_sem_lista}"
     )
-
 
 def inspecionar_armadilhas_desafio(clientes: list[dict], pedidos: list[dict]) -> None:
     emails_ausentes = sum(1 for c in clientes if valor_vazio(c.get("email")))
@@ -222,7 +213,6 @@ def inspecionar_armadilhas_desafio(clientes: list[dict], pedidos: list[dict]) ->
         f"(exemplos id, bruto, soma_itens={exemplos_divergencia})"
     )
 
-
 def main() -> None:
     try:
         clientes = carregar_json_lista(BRUTOS_DIR / "clientes" / "clientes_brutos.json", "clientes")
@@ -240,7 +230,6 @@ def main() -> None:
 
     print("\n=== CAMADA 2: VERIFICAÇÕES ESPECÍFICAS DO DESAFIO (6 ARMADILHAS) ===")
     inspecionar_armadilhas_desafio(clientes, pedidos)
-
 
 if __name__ == "__main__":
     main()

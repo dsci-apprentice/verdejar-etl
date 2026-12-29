@@ -9,7 +9,6 @@ BRUTOS_DIR = BASE_DIR / "brutos"
 SCHEMA_PATH = BASE_DIR / "insumos" / "schema_sqlite.sql"
 DB_PATH = BASE_DIR / "verdejar.db"
 
-
 def carregar_json_lista(caminho: Path, rotulo: str) -> list[dict]:
     if not caminho.is_file():
         raise FileNotFoundError(f"arquivo bruto ausente para {rotulo}: {caminho}")
@@ -21,7 +20,6 @@ def carregar_json_lista(caminho: Path, rotulo: str) -> list[dict]:
         raise ValueError(f"estrutura inesperada em {rotulo}: esperada lista de dicionários")
     return dados
 
-
 def carregar_produtos_csv(caminho: Path) -> list[dict[str, str]]:
     if not caminho.is_file():
         raise FileNotFoundError(f"arquivo CSV de produtos ausente: {caminho}")
@@ -30,7 +28,6 @@ def carregar_produtos_csv(caminho: Path) -> list[dict[str, str]]:
             return list(csv.DictReader(arquivo))
     except (OSError, csv.Error) as exc:
         raise RuntimeError(f"falha ao ler CSV de produtos em {caminho}: {exc}") from exc
-
 
 def parse_numero(valor, campo: str) -> tuple[float, bool]:
     if valor is None or isinstance(valor, bool):
@@ -54,7 +51,6 @@ def parse_numero(valor, campo: str) -> tuple[float, bool]:
     except ValueError as exc:
         raise ValueError(f"falha ao converter '{campo}'={valor!r} para número") from exc
 
-
 def normalizar_data(valor, campo: str) -> tuple[str, bool]:
     if not isinstance(valor, str) or not valor.strip():
         raise ValueError(f"data ausente ou inválida em '{campo}': {valor!r}")
@@ -66,7 +62,6 @@ def normalizar_data(valor, campo: str) -> tuple[str, bool]:
         except ValueError:
             continue
     raise ValueError(f"formato de data não suportado em '{campo}': {valor!r}")
-
 
 def transformar_clientes(clientes_brutos: list[dict]) -> tuple[list[tuple], dict[str, int]]:
     vistos: set[int] = set()
@@ -112,7 +107,6 @@ def transformar_clientes(clientes_brutos: list[dict]) -> tuple[list[tuple], dict
     stats["clientes_carregados"] = len(linhas)
     return linhas, stats
 
-
 def transformar_produtos(produtos_brutos: list[dict[str, str]]) -> tuple[list[tuple], dict[str, int]]:
     vistos: set[int] = set()
     linhas: list[tuple] = []
@@ -142,7 +136,6 @@ def transformar_produtos(produtos_brutos: list[dict[str, str]]) -> tuple[list[tu
         )
     stats["produtos_carregados"] = len(linhas)
     return linhas, stats
-
 
 def transformar_pedidos_e_itens(
     pedidos_brutos: list[dict],
@@ -203,7 +196,7 @@ def transformar_pedidos_e_itens(
             itens_linhas.append((pedido_id, linha_idx, produto_id, quantidade, preco_unitario))
 
         valor_itens = round(soma_itens, 2)
-        # tolerância de 1 centavo conforme regra A6
+        # tolerância de 1 centavo conforme regra a6
         divergente = 1 if abs(valor_total - valor_itens) > 0.01 else 0
         if divergente == 1:
             stats["pedidos_divergentes"] += 1
@@ -215,7 +208,6 @@ def transformar_pedidos_e_itens(
     stats["pedidos_carregados"] = len(pedidos_linhas)
     stats["itens_carregados"] = len(itens_linhas)
     return pedidos_linhas, itens_linhas, stats
-
 
 def carregar_sqlite(
     clientes: list[tuple],
@@ -259,7 +251,6 @@ def carregar_sqlite(
     except sqlite3.Error as exc:
         raise RuntimeError(f"falha ao carregar dados no SQLite ({DB_PATH}): {exc}") from exc
 
-
 def imprimir_contadores(stats_clientes: dict[str, int], stats_produtos: dict[str, int], stats_pedidos: dict[str, int]) -> None:
     linhas = [
         f"clientes_lidos={stats_clientes['clientes_lidos']}",
@@ -280,7 +271,6 @@ def imprimir_contadores(stats_clientes: dict[str, int], stats_produtos: dict[str
     for linha in linhas:
         print(linha)
 
-
 def main() -> None:
     try:
         clientes_brutos = carregar_json_lista(
@@ -300,7 +290,6 @@ def main() -> None:
         raise SystemExit(1) from exc
 
     imprimir_contadores(stats_clientes, stats_produtos, stats_pedidos)
-
 
 if __name__ == "__main__":
     main()

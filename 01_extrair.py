@@ -9,7 +9,6 @@ BASE_DIR = Path(__file__).resolve().parent
 BRUTOS_DIR = BASE_DIR / "brutos"
 PRODUTOS_ORIGEM = BASE_DIR / "insumos" / "dados" / "produtos.csv"
 
-
 def requisitar_pagina(rota: str, page: int, page_size: int = 200, tentativas: int = 3) -> dict:
     url = f"{BASE_URL}/{rota}?page={page}&page_size={page_size}"
     ultimo_erro = None
@@ -41,7 +40,6 @@ def requisitar_pagina(rota: str, page: int, page_size: int = 200, tentativas: in
         f"não foi possível obter {rota} (página {page}) após {tentativas} tentativas: {ultimo_erro}"
     )
 
-
 def salvar_recurso_bruto(rota: str, paginas_salvas: list[dict], todos_itens: list[dict]) -> None:
     destino_dir = BRUTOS_DIR / rota
     try:
@@ -56,7 +54,6 @@ def salvar_recurso_bruto(rota: str, paginas_salvas: list[dict], todos_itens: lis
         )
     except OSError as exc:
         raise RuntimeError(f"falha ao salvar dados brutos de '{rota}': {exc}") from exc
-
 
 def extrair_recurso(rota: str, page_size: int = 200) -> tuple[list[dict], int]:
     todos_itens: list[dict] = []
@@ -92,7 +89,6 @@ def extrair_recurso(rota: str, page_size: int = 200) -> tuple[list[dict], int]:
     salvar_recurso_bruto(rota, paginas_salvas, todos_itens)
     return todos_itens, paginas_consumidas
 
-
 def copiar_produtos_csv() -> str:
     if not PRODUTOS_ORIGEM.is_file():
         return "ausente"
@@ -101,7 +97,6 @@ def copiar_produtos_csv() -> str:
         return "ok"
     except OSError as exc:
         raise RuntimeError(f"falha ao copiar {PRODUTOS_ORIGEM}: {exc}") from exc
-
 
 def imprimir_resumo_extracao(
     clientes: list[dict],
@@ -120,7 +115,6 @@ def imprimir_resumo_extracao(
     for linha in linhas:
         print(linha)
 
-
 def main() -> None:
     try:
         BRUTOS_DIR.mkdir(parents=True, exist_ok=True)
@@ -138,7 +132,6 @@ def main() -> None:
         paginas_pedidos=paginas_pedidos,
         status_produtos=status_produtos,
     )
-
 
 if __name__ == "__main__":
     main()
